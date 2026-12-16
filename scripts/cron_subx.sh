@@ -40,6 +40,7 @@ CONDA_BASE="${CONDA_BASE:-$HOME/miniconda3}"
 ENV_NAME="${ENV_NAME:-subc_workflow_env}"
 export SUBC_PYCPT_ENV="${SUBC_PYCPT_ENV:-subc_pycpt_2_8_2}"
 export SUBC_GDEX_ENV="${SUBC_GDEX_ENV:-subc_globus_env}"
+export SUBC_ARRAYLAKE_ENV="${SUBC_ARRAYLAKE_ENV:-subc_arraylake_env}"
 LOCK_FILE="/tmp/subx_cron.lock"
 
 # ---- Logging ----------------------------------------------------------------
@@ -66,7 +67,8 @@ if [ -e "$LOCK_FILE" ]; then
     fi
 fi
 echo $$ > "$LOCK_FILE"
-trap 'rm -f "$LOCK_FILE"; log "==> Lock released."' EXIT
+release_lock() { rm -f "$LOCK_FILE"; log "==> Lock released."; }
+trap release_lock EXIT
 
 # ---- Conda setup ------------------------------------------------------------
 CONDA_SH="$CONDA_BASE/etc/profile.d/conda.sh"
@@ -87,7 +89,7 @@ if [[ -n "${SUBX_INIT:-}" ]]; then
     INIT_DATE="$SUBX_INIT"
     log "[INFO] Using provided init date: $INIT_DATE"
 else
-    INIT_DATE="$(conda run -n "$ENV_NAME" python3 - <<'PY'
+    INIT_DATE="$(conda run --no-capture-output -n "$ENV_NAME" python3 - <<'PY'
 from datetime import datetime, timedelta
 now = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
 print((now - timedelta(days=(now.weekday() - 3) % 7)).strftime('%Y%m%d'))
@@ -97,10 +99,12 @@ PY
 fi
 
 # ---- Failure notification ---------------------------------------------------
+# Runs from the EXIT trap: an ERR trap does not fire for failures inside the
+# `conda` shell function. --no-capture-output is needed to pass the heredoc on.
 notify_failure() {
-    local exit_code=$?
+    local exit_code="$1"
     log "[ERROR] Workflow failed (exit $exit_code). Sending notification."
-    conda run -n "$ENV_NAME" python3 - "$CONFIG" <<'PY' || true
+    conda run --no-capture-output -n "$ENV_NAME" python3 - "$CONFIG" <<'PY' || true
 import sys, yaml
 from utils.utils_email import send_email
 cfg = yaml.safe_load(open(sys.argv[1])) or {}
@@ -111,7 +115,12 @@ send_email(
 )
 PY
 }
-trap 'notify_failure' ERR
+on_exit() {
+    local exit_code=$?
+    if [[ $exit_code -ne 0 ]]; then notify_failure "$exit_code"; fi
+    release_lock
+}
+trap on_exit EXIT
 
 # ---- Run workflow -----------------------------------------------------------
 log "[INFO] Running stages: $STAGES"

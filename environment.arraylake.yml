@@ -1,0 +1,22 @@
+# Environment for the arraylake stage only. Icechunk 2 requires Python >= 3.12,
+# while subc_workflow_env is on 3.11.
+#   conda env create -f environment.arraylake.yml
+# Then run the stage with SUBC_ARRAYLAKE_ENV=subc_arraylake_env.
+name: subc_arraylake_env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - icechunk>=2.1
+  - zarr>=3
+  - xarray
+  - dask
+  - netcdf4
+  - numpy
+  - pandas
+  - pyyaml
+  - tqdm
+  - pytest
+  - pip
+  - pip:
+      - arraylake>=1.0

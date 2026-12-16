@@ -58,9 +58,9 @@ if ! conda run -n "$SUBC_GDEX_ENV" command -v globus >/dev/null 2>&1; then
 fi
 
 CMD=(python3 "$SCRIPT_DIR/sync_forecast_to_gdex.py" --config "$CONFIG")
-if [[ -n "${FCSTDATE:-}" ]]; then
-  CMD+=(--date "$FCSTDATE")
-fi
+# No --date: the init date is deliberately not passed on. It would limit the sync
+# to files named with that one date, so daily-init and late-arriving files would
+# never reach GDEX. Everything missing there is sent instead.
 if [[ "${GDEX_DRY_RUN:-0}" == "1" ]]; then
   CMD+=(--dry-run)
 fi

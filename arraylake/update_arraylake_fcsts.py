@@ -1231,3 +1231,6 @@ logger.info("Logs captured by workflow stage log file")
 logger.info("="*70)
 logger.info(f"Completed at {datetime.now()}")
 logger.info("="*70)
+
+if failed:
+    raise SystemExit(1)

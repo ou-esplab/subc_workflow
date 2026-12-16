@@ -98,6 +98,28 @@ class CliWorkflowTests(unittest.TestCase):
             self.assertEqual(Path(calls[0][0][0]).name, "run_addvars_rt.sh")
             self.assertEqual(calls[0][2].get("ARRAYLAKE_DRY_RUN"), "1")
 
+    def test_arraylake_failure_still_runs_gdex_then_fails(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            config_path = Path(tmpdir) / "config.yaml"
+            config_path.write_text("{}\n", encoding="utf-8")
+            calls = []
+
+            def fake_run_cmd(command, log_path, extra_env=None):
+                calls.append(Path(command[0]).name)
+                if calls[-1] == "run_addvars_rt.sh":
+                    raise RuntimeError("arraylake failed")
+                return log_path
+
+            with mock.patch.object(cli, "run_cmd", side_effect=fake_run_cmd):
+                with mock.patch("sys.argv", [
+                    "cli.py", "--system", "subx", "--config", str(config_path),
+                    "--stages", "arraylake", "gdex",
+                ]):
+                    with self.assertRaisesRegex(RuntimeError, "arraylake failed"):
+                        cli.main()
+
+            self.assertEqual(calls, ["run_addvars_rt.sh", "run_gdex_sync.sh"])
+
 
 if __name__ == "__main__":
     unittest.main()

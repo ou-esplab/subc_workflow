@@ -57,7 +57,15 @@ else
   echo "[WARN] .env not found at $ENV_FILE; proceeding with existing environment" >&2
 fi
 
-CMD=(python3 "$SCRIPT_DIR/update_arraylake_fcsts.py" --config "$CONFIG")
+# Icechunk 2 needs Python >= 3.12, so it lives in its own env
+# (environment.arraylake.yml). Set SUBC_ARRAYLAKE_ENV to run the update there.
+PY_CMD=(python3)
+if [[ -n "${SUBC_ARRAYLAKE_ENV:-}" ]]; then
+  PY_CMD=(conda run --no-capture-output -n "$SUBC_ARRAYLAKE_ENV" python3)
+  echo "==> [run_addvars_rt] conda env=$SUBC_ARRAYLAKE_ENV"
+fi
+
+CMD=("${PY_CMD[@]}" "$SCRIPT_DIR/update_arraylake_fcsts.py" --config "$CONFIG")
 if [[ -n "${FCSTDATE:-}" ]]; then
   CMD+=(--date "$FCSTDATE")
 fi

@@ -139,14 +139,26 @@ def main():
     else:
         raise ValueError(f"Unknown system: {system}")
 
+    failures = []
     for i, stage in enumerate(args.stages, 1):
         if stage not in stage_cmds:
             raise ValueError(f"Unknown stage '{stage}'. Valid: {list(stage_cmds.keys())}")
-        run_cmd(
-            stage_cmds[stage],
-            os.path.join(logdir, f"{i:02d}_{stage}.log"),
-            extra_env=stage_envs.get(stage, {}),
-        )
+        try:
+            run_cmd(
+                stage_cmds[stage],
+                os.path.join(logdir, f"{i:02d}_{stage}.log"),
+                extra_env=stage_envs.get(stage, {}),
+            )
+        except RuntimeError as e:
+            # Nothing downstream reads ArrayLake, so later stages still run.
+            if stage != "arraylake":
+                if failures:
+                    print("\n".join(failures), file=sys.stderr)
+                raise
+            failures.append(str(e))
+
+    if failures:
+        raise RuntimeError("\n".join(failures))
 
     print(json.dumps({"system": system, "init": init, "stages": args.stages, "logdir": logdir}))
     return 0
