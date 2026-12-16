@@ -8,7 +8,7 @@ This guide describes the forecast products available from the SubX workflow and 
 
 Forecasts are produced weekly, each Thursday, using the **SubX-C multi-model ensemble** — six subseasonal-to-seasonal (S2S) prediction models contributed by NOAA, NASA, Environment and Climate Change Canada, and university/lab partners. Combining multiple independent models into a **SUBC-MME** (multi-model ensemble) reduces the influence of any single model's biases and gives a more robust probabilistic picture of week-to-week conditions than any one model alone.
 
-The workflow also maintains a public, cloud-hosted copy of the raw ensemble forecast data via an optional ArrayLake sync stage, so users who want the underlying gridded data — rather than the summary maps below — can access it directly without needing local file access. See [Reference Datasets](#reference-datasets) and [arraylake/read_subc_arraylake_public.ipynb](../arraylake/read_subc_arraylake_public.ipynb).
+The workflow also maintains a cloud-hosted copy of the raw ensemble forecast data via an optional ArrayLake sync stage. Users who want the underlying gridded data, rather than the summary maps below, can subscribe to SubC Forecasts on the Earthmover marketplace. See [Reference Datasets](#reference-datasets) and [arraylake/read_subc_arraylake_public.ipynb](../arraylake/read_subc_arraylake_public.ipynb).
 
 Products are available for:
 

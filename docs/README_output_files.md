@@ -121,7 +121,7 @@ All images are PNG at 150 dpi.
 
 ## Stage 4: ArrayLake
 
-Syncs forecast data to the public ArrayLake cloud repository for remote access without requiring local files.
+Syncs forecast data to a private ArrayLake cloud repository, shared through the Earthmover marketplace, for remote access without requiring local files.
 
 **Destination:** ArrayLake repository `ou-subc/subc-forecasts`, branch `main`
 
@@ -138,7 +138,8 @@ Syncs forecast data to the public ArrayLake cloud repository for remote access w
 - New initialization dates are appended for every configured variable together — if a source file is missing for one variable on a new date, that variable's slot is written as NaN so the group's per-variable `S`-dimension always grows in lockstep (this replaced an older "hold back the whole date" behavior that could silently desync arrays).
 - A separate backfill-check pass scans the most recent existing dates on every run and overwrites any NaN slot with real data (via a raw zarr region write) once a source file becomes available locally — NaN placeholders are not permanent; they self-heal as soon as the missing file shows up.
 - A one-time repair script, [arraylake/repair_partial_variable_gaps.py](../arraylake/repair_partial_variable_gaps.py), was used to fix 3 groups whose arrays had already desynced under the old behavior (historical use only; already run, kept for reference).
-- Public read access requires no API token (see `arraylake/read_subc_arraylake_public.ipynb`).
+- The repository is private. Outside users subscribe to it through the Earthmover marketplace and read their subscribed copy with their own login, using Icechunk 2 (Python 3.12+); see `arraylake/read_subc_arraylake_public.ipynb`.
+- The stage runs in the `subc_arraylake_env` conda env (`environment.arraylake.yml`).
 
 ---
 
