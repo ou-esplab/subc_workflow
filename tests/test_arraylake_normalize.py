@@ -6,7 +6,7 @@ import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "arraylake"))
 
-from normalize_forecast import normalize_forecast_dataset  # noqa: E402
+from normalize_forecast import nan_like_stored, normalize_forecast_dataset  # noqa: E402
 
 
 def _ds(n_leads, n_members):
@@ -35,3 +35,23 @@ def test_other_models_and_hindcasts_untouched():
     ds = _ds(75, 5)
     assert normalize_forecast_dataset(ds, "GEPS8", "forecast").sizes == ds.sizes
     assert normalize_forecast_dataset(ds, "GEOS_V3", "hindcast").sizes == ds.sizes
+
+
+def _stored(with_p):
+    dims = ("S", "M", "L", "P", "Y", "X") if with_p else ("S", "M", "L", "Y", "X")
+    shape = (3, 2, 4, 1, 2, 3) if with_p else (3, 2, 4, 2, 3)
+    coords = {"P": [500.0]} if with_p else {}
+    return xr.DataArray(np.ones(shape, "f4"), dims=dims, coords=coords)
+
+
+def test_nan_fill_adds_p_axis_from_stored_array_when_only_2d_data_arrived():
+    template = _ds(4, 2)["pr"]  # 2D incoming variable, 1 new start time
+    out = nan_like_stored(template, _stored(with_p=True))
+    assert out.dims == ("S", "M", "L", "P", "Y", "X")
+    assert out.shape == (1, 2, 4, 1, 2, 3) and list(out["P"].values) == [500.0]
+    assert out.dtype == np.float32 and np.isnan(out.values).all()
+
+
+def test_nan_fill_without_p_matches_template():
+    out = nan_like_stored(_ds(4, 2)["pr"], _stored(with_p=False))
+    assert out.dims == ("S", "M", "L", "Y", "X") and out.shape == (1, 2, 4, 2, 3)

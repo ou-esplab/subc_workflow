@@ -20,7 +20,7 @@ import zarr
 import logging
 import yaml
 import dask
-from normalize_forecast import normalize_forecast_dataset
+from normalize_forecast import normalize_forecast_dataset, nan_like_stored
 
 try:
     from tqdm import tqdm
@@ -749,12 +749,18 @@ for subx_model in models_to_process:
                     None,
                 )
                 if template_name is None:
+                    # No variable this run has the same dims (e.g. only 2D variables arrived but v
+                    # has a P axis): borrow any variable's shape and fix the P axis from the stored
+                    # array. Skipping v would leave its S axis shorter than the others, which the
+                    # STEP 7 check rejects -- blocking the whole model until the source returns.
+                    template_name = next(iter(ds_allvars.data_vars), None)
+                if template_name is None:
                     logger.warning(
-                        f"  ⚠ No suitable template variable this run to NaN-fill {v} "
-                        f"(needs_p={needs_p}); deferring to a later run."
+                        f"  ⚠ No variable this run to use as a NaN-fill template for {v}; "
+                        f"deferring to a later run."
                     )
                     continue
-                nan_da = xr.full_like(ds_allvars[template_name], np.nan).astype(existing_ds[v].dtype)
+                nan_da = nan_like_stored(ds_allvars[template_name], existing_ds[v])
                 nan_da.name = v
                 ds_allvars[v] = nan_da
                 logger.info(f"  NaN-filled {v} (template={template_name})")
